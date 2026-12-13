@@ -35,10 +35,17 @@ jobs:
       - name: Smoke test module exports & TypeScript declarations
         run: |
           node -e "
+            Object.defineProperty(globalThis, 'navigator', {
+              value: {
+                platform: process.platform === 'darwin' ? 'MacIntel' : process.platform,
+                keyboard: { getLayoutMap: () => Promise.resolve(new Map()) }
+              },
+              configurable: true
+            });
             const KeymapManager = require('./lib/keymap-manager.js');
             const km = new KeymapManager();
             km.add('test', { 'body': { 'g': 'command:move' } });
             if (km.getKeyBindings().length !== 1) throw new Error('Keybinding registration failed');
             console.log('KeymapManager smoke test passed.');
           "
-          npx tsc --noEmit --strict ./lib/index.d.ts
+          npx -p typescript tsc --noEmit --strict ./lib/index.d.ts
