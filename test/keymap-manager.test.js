@@ -1,5 +1,22 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+
+// clear-cut uses `document.createElement('div').webkitMatchesSelector` to validate CSS selectors.
+if (typeof globalThis.document === 'undefined') {
+    globalThis.document = {
+        createElement() {
+            return {
+                webkitMatchesSelector() {
+                    return true;
+                },
+            };
+        },
+        contains() {
+            return false;
+        },
+    };
+}
+
 const KeymapManager = require('../dist/index.js');
 
 test('KeymapManager registers and queries bindings in Node without navigator.keyboard', () => {
