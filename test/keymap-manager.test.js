@@ -49,7 +49,8 @@ test('KeymapManager registers, queries, and disposes bindings in pure Node', () 
 
 test('normalizeKeystrokes normalizes modifiers, uppercase, keyup, and rejects invalid sequences', () => {
     assert.equal(normalizeKeystrokes('shift-ctrl-a'), 'ctrl-shift-a');
-    assert.equal(normalizeKeystrokes('A'), 'shift-a');
+    assert.equal(normalizeKeystrokes('A'), 'shift-A');
+    assert.equal(normalizeKeystrokes('ctrl-shift-Z'), 'ctrl-shift-Z');
     assert.equal(normalizeKeystrokes('^shift-A'), '^a');
     assert.equal(normalizeKeystrokes('^shift'), '^shift');
     assert.equal(normalizeKeystrokes('ctrl-x ctrl-s'), 'ctrl-x ctrl-s');
