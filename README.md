@@ -1,41 +1,57 @@
-# Atom keymap
-[![Build Status](https://travis-ci.org/atom/atom-keymap.svg?branch=master)](https://travis-ci.org/atom/atom-keymap)
-[![Dependency Status](https://david-dm.org/atom/atom-keymap.svg)](https://david-dm.org/atom/atom-keymap)
+# @crane3d/cad-keymap
 
-Atom's DOM-aware keymap module
+[English](./README.en.md)
 
-```js
-var KeymapManager, keymaps;
-KeymapManager = require('atom-keymap')
+**@crane3d/cad-keymap** 是一个面向三维 CAD 建模与桌面交互应用的上下文敏感快捷键引擎，支持键盘组合键、鼠标按键、滚轮事件及按键释放（Keyup）映射。
 
-keymaps = new KeymapManager
-keymaps.defaultTarget = document.body
+本项目基于 [`atom-keymap-plasticity`](https://www.npmjs.com/package/atom-keymap-plasticity)（源自 GitHub [`atom/atom-keymap`](https://github.com/atom/atom-keymap)）提取并由 **Crane3D** 团队独立维护，专用于 [Crane3D](https://github.com/crane3d/plasticity) 及相关 CAD 软件的输入系统。
 
-// Pass all the window's keydown events to the KeymapManager
-document.addEventListener('keydown', function(event) {
-  keymaps.handleKeyboardEvent(event)
-})
+## 核心特性
 
-// Add some keymaps
-keymaps.loadKeymap('/path/to/keymap-file.json') // can also be a directory of json / cson files
-// OR
-keymaps.add('/key/for/these/keymaps', {
-  "body": {
-    "up": "core:move-up",
-    "down": "core:move-down"
-  }
-})
+- **CSS 选择器级上下文匹配**：将快捷键绑定到具体的 DOM 元素与祖先选择器状态上（例如 `body:not([gizmo])`、`plasticity-viewport`、`[command='extrude']`），实现不同建模阶段下的动态键位切换。
+- **CAD 鼠标与滚轮事件支持**：原生支持将鼠标按键（`mouse0`、`mouse1`、`mouse2`）、滚轮方向（`wheel+up`、`wheel+down`）与按键释放（如 `^tab`）统一纳入 Keystroke 规则，轻松实现 Blender / Maya / Moi3D / 3ds Max 多种视图导航习惯切换。
+- **零原生 C++ 依赖**：纯 JavaScript 实现并附带完整 TypeScript 类型声明（`lib/index.d.ts`），兼容 Node.js 22+ 与现代 Electron 运行时。
 
-// When a keybinding is triggered, it will dispatch it on the node that was focused
-window.addEventListener('core:move-up', (event) => console.log('up', event))
-window.addEventListener('core:move-down', (event) => console.log('down', event))
+## 安装
+
+通过 GitHub 仓库直接安装：
+
+```bash
+yarn add @crane3d/cad-keymap@github:crane3d/cad-keymap#main
 ```
 
-## Development
+或使用 npm：
 
-The tests for this module *must* be run in Electron because they depend on browser APIs.
+```bash
+npm install github:crane3d/cad-keymap#main
+```
 
-* [`devtool`](https://github.com/Jam3/devtool) is bundled as a development dependency to run the tests.
-* Native modules need to be compiled against the version of Electron included with `devtool`. **Be sure to run `electron-rebuild` be sure recompile native dependencies before running tests.**
-* Tests can be run in batch mode with `npm test`
-* If you want to use the debugger, profiler, etc or just speed up your flow by being able to refresh the `devtool` window to re-run tests, use the `npm run test-drive` script. This will keep `devtool` open instead of exiting after the test run.
+## 快速上手
+
+```ts
+import KeymapManager from "@crane3d/cad-keymap";
+
+const keymaps = new KeymapManager({ defaultTarget: document.body });
+
+keymaps.add("default", {
+  "body:not([gizmo])": {
+    "g": "command:move",
+    "r": "command:rotate",
+    "s": "command:scale"
+  },
+  "plasticity-viewport": {
+    "1": "selection:mode:set:control-point",
+    "2": "selection:mode:set:edge",
+    "3": "selection:mode:set:face",
+    "4": "selection:mode:set:solid"
+  }
+});
+
+document.addEventListener("keydown", (event) => {
+  keymaps.handleKeyboardEvent(event);
+});
+```
+
+## 开源协议与致谢
+
+本项目最初由 GitHub Inc.（`atom-keymap`）创建，并由 Nicholas Kallen（`atom-keymap-plasticity`）扩展适配 CAD 交互。现由 Crane3D 基于 MIT 协议持续维护，详情请参阅 [LICENSE.md](./LICENSE.md)。
