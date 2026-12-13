@@ -1,19 +1,41 @@
-# @crane3d/cad-keymap
+# Atom keymap
+[![Build Status](https://travis-ci.org/atom/atom-keymap.svg?branch=master)](https://travis-ci.org/atom/atom-keymap)
+[![Dependency Status](https://david-dm.org/atom/atom-keymap.svg)](https://david-dm.org/atom/atom-keymap)
 
-Context-aware DOM & CAD input (`keyboard`, `mouse`, `wheel`, `keyup`) keybinding manager extracted and maintained from [`atom-keymap-plasticity`](https://www.npmjs.com/package/atom-keymap-plasticity) (originally forked from GitHub's [`atom/atom-keymap`](https://github.com/atom/atom-keymap)).
+Atom's DOM-aware keymap module
 
-## Features
+```js
+var KeymapManager, keymaps;
+KeymapManager = require('atom-keymap')
 
-- **CSS Selector-Scoped Bindings**: Match keystrokes against active DOM focus and ancestor selectors (e.g., `body:not([gizmo])`, `plasticity-viewport`, `[command='extrude']`).
-- **CAD Mouse & Wheel Keystrokes**: First-class support for `mouse0`, `mouse1`, `mouse2`, `wheel+up`, `wheel+down`, and key-release (`^tab`) bindings.
-- **Zero Native C++ Dependencies**: Pure JavaScript + TypeScript declarations (`lib/index.d.ts`), compatible with Node.js 22+ and Electron.
+keymaps = new KeymapManager
+keymaps.defaultTarget = document.body
 
-## Installation
+// Pass all the window's keydown events to the KeymapManager
+document.addEventListener('keydown', function(event) {
+  keymaps.handleKeyboardEvent(event)
+})
 
-```bash
-yarn add github:crane3d/cad-keymap
+// Add some keymaps
+keymaps.loadKeymap('/path/to/keymap-file.json') // can also be a directory of json / cson files
+// OR
+keymaps.add('/key/for/these/keymaps', {
+  "body": {
+    "up": "core:move-up",
+    "down": "core:move-down"
+  }
+})
+
+// When a keybinding is triggered, it will dispatch it on the node that was focused
+window.addEventListener('core:move-up', (event) => console.log('up', event))
+window.addEventListener('core:move-down', (event) => console.log('down', event))
 ```
 
-## License & Attribution
+## Development
 
-Originally created by GitHub Inc. (`atom-keymap`) and extended by Nicholas Kallen (`atom-keymap-plasticity`). Maintained under the MIT License; see [LICENSE.md](./LICENSE.md).
+The tests for this module *must* be run in Electron because they depend on browser APIs.
+
+* [`devtool`](https://github.com/Jam3/devtool) is bundled as a development dependency to run the tests.
+* Native modules need to be compiled against the version of Electron included with `devtool`. **Be sure to run `electron-rebuild` be sure recompile native dependencies before running tests.**
+* Tests can be run in batch mode with `npm test`
+* If you want to use the debugger, profiler, etc or just speed up your flow by being able to refresh the `devtool` window to re-run tests, use the `npm run test-drive` script. This will keep `devtool` open instead of exiting after the test run.
