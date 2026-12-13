@@ -1,9 +1,10 @@
+import './types';
 export declare const MATCH_TYPES: {
     readonly EXACT: "exact";
     readonly PARTIAL: "partial";
     readonly PENDING_KEYUP: "pendingKeyup";
 };
-export type MatchType = typeof MATCH_TYPES[keyof typeof MATCH_TYPES] | false;
+export type MatchType = (typeof MATCH_TYPES)[keyof typeof MATCH_TYPES] | false;
 export declare class KeyBinding implements AtomKeymap.KeyBinding {
     static currentIndex: number;
     enabled: boolean;
@@ -20,7 +21,7 @@ export declare class KeyBinding implements AtomKeymap.KeyBinding {
     private cachedKeyups;
     constructor(source: string, command: string, keystrokes: string, selector: string, priority: number);
     matches(keystroke: string): boolean;
-    compare(other: KeyBinding): number;
+    compare(other: AtomKeymap.KeyBinding): number;
     getKeyups(): string[] | undefined;
     matchesKeystrokes(userKeystrokes: string[]): MatchType;
 }

@@ -34,9 +34,9 @@ var __importStar = (this && this.__importStar) || (function () {
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.KeymapManager = void 0;
-const fs = __importStar(require("fs-plus"));
+require("./types");
+const fs = __importStar(require("fs"));
 const path = __importStar(require("path"));
-const clear_cut_1 = require("clear-cut");
 const event_kit_1 = require("event-kit");
 const key_binding_1 = require("./key-binding");
 const command_event_1 = require("./command-event");
@@ -44,11 +44,28 @@ const helpers_1 = require("./helpers");
 const partial_keyup_matcher_1 = require("./partial-keyup-matcher");
 const PLATFORMS = ['darwin', 'freebsd', 'linux', 'sunos', 'win32'];
 const OTHER_PLATFORMS = PLATFORMS.filter((platform) => typeof process === 'undefined' || platform !== process.platform);
-function isSelectorValid(selector) {
-    if (typeof document === 'undefined' || typeof document.createElement !== 'function') {
-        return selector.trim().length > 0;
+function isDirectorySync(filePath) {
+    try {
+        return fs.statSync(filePath).isDirectory();
     }
-    return (0, clear_cut_1.isSelectorValid)(selector);
+    catch {
+        return false;
+    }
+}
+function isFileSync(filePath) {
+    try {
+        return fs.statSync(filePath).isFile();
+    }
+    catch {
+        return false;
+    }
+}
+function listJsonFilesSync(directoryPath) {
+    return fs
+        .readdirSync(directoryPath)
+        .filter((entry) => path.extname(entry) === '.json')
+        .map((entry) => path.join(directoryPath, entry))
+        .sort();
 }
 function matchesSelector(element, selector) {
     if (typeof element.matches === 'function') {
@@ -59,6 +76,29 @@ function matchesSelector(element, selector) {
         ? legacyElement.webkitMatchesSelector(selector)
         : false;
 }
+function isSelectorValid(selector) {
+    if (!selector || selector.trim().length === 0) {
+        return false;
+    }
+    if (typeof document === 'undefined' || typeof document.createElement !== 'function') {
+        return true;
+    }
+    const element = document.createElement('div');
+    const matchFn = typeof element.matches === 'function'
+        ? element.matches
+        : element
+            .webkitMatchesSelector;
+    if (typeof matchFn !== 'function') {
+        return true;
+    }
+    try {
+        matchFn.call(element, selector);
+        return true;
+    }
+    catch {
+        return false;
+    }
+}
 class KeymapManager {
     static buildKeydownEvent(key, options) {
         return (0, helpers_1.keydownEvent)(key, options);
@@ -67,7 +107,7 @@ class KeymapManager {
         return (0, helpers_1.keyupEvent)(key, options);
     }
     partialMatchTimeout = 1000;
-    defaultTarget;
+    defaultTarget = null;
     pendingPartialMatches = null;
     pendingStateTimeoutHandle = null;
     pendingKeyupMatcher = new partial_keyup_matcher_1.PartialKeyupMatcher();
@@ -88,6 +128,8 @@ class KeymapManager {
         this.clear();
     }
     clear() {
+        this.cancelPendingState();
+        this.pendingKeyupMatcher.clear();
         this.emitter = new event_kit_1.Emitter();
         this.keyBindings = [];
         this.queuedKeyboardEvents = [];
@@ -95,6 +137,8 @@ class KeymapManager {
         this.bindingsToDisable = [];
     }
     destroy() {
+        this.cancelPendingState();
+        this.pendingKeyupMatcher.clear();
         for (const filePath of Object.keys(this.watchSubscriptions)) {
             this.watchSubscriptions[filePath].dispose();
         }
@@ -130,7 +174,7 @@ class KeymapManager {
                 console.warn(`Encountered an invalid selector adding key bindings from '${source}': '${selector}'`);
                 continue;
             }
-            if (typeof keyBindings !== 'object' || keyBindings === null) {
+            if (typeof keyBindings !== 'object' || keyBindings === null || Array.isArray(keyBindings)) {
                 console.warn(`Encountered an invalid key binding when adding key bindings from '${source}' '${String(keyBindings)}'`);
                 continue;
             }
@@ -174,7 +218,7 @@ class KeymapManager {
     }
     findKeyBindings(params = {}) {
         const { keystrokes, command, target, keyBindings } = params;
-        let bindings = keyBindings ?? this.keyBindings;
+        let bindings = (keyBindings ?? this.keyBindings);
         if (command != null) {
             bindings = bindings.filter((binding) => binding.command === command);
         }
@@ -185,7 +229,8 @@ class KeymapManager {
             const candidateBindings = bindings;
             bindings = [];
             let element = target;
-            while (element != null && (typeof document === 'undefined' || element !== document)) {
+            while (element != null &&
+                (typeof document === 'undefined' || element !== document)) {
                 const currentElement = element;
                 const matchingBindings = candidateBindings
                     .filter((binding) => matchesSelector(currentElement, binding.selector))
@@ -201,8 +246,8 @@ class KeymapManager {
     // -------------------------------------------------------------------------
     loadKeymap(bindingsPath, options) {
         const checkIfDirectory = options?.checkIfDirectory ?? true;
-        if (checkIfDirectory && fs.isDirectorySync(bindingsPath)) {
-            for (const filePath of fs.listSync(bindingsPath, ['.json'])) {
+        if (checkIfDirectory && isDirectorySync(bindingsPath)) {
+            for (const filePath of listJsonFilesSync(bindingsPath)) {
                 if (this.filePathMatchesPlatform(filePath)) {
                     this.loadKeymap(filePath, { checkIfDirectory: false });
                 }
@@ -222,7 +267,7 @@ class KeymapManager {
         // File watching is intentionally a no-op in CAD runtime environments.
     }
     reloadKeymap(filePath, options) {
-        if (fs.isFileSync(filePath)) {
+        if (isFileSync(filePath)) {
             const bindings = this.readKeymap(filePath, true);
             if (bindings !== undefined) {
                 this.removeBindingsFromSource(filePath);
@@ -263,7 +308,9 @@ class KeymapManager {
             return;
         }
         const keystroke = this.keystrokeForKeyboardEvent(event);
-        if (event.type === 'keydown' && this.queuedKeystrokes.length > 0 && (0, helpers_1.isBareModifier)(keystroke)) {
+        if (event.type === 'keydown' &&
+            this.queuedKeystrokes.length > 0 &&
+            (0, helpers_1.isBareModifier)(keystroke)) {
             event.preventDefault();
             return;
         }
@@ -271,7 +318,8 @@ class KeymapManager {
         this.queuedKeyboardEvents.push(event);
         const keystrokes = this.queuedKeystrokes.join(' ');
         let target = event.target;
-        if (typeof document !== 'undefined' && event.target === document.body && this.defaultTarget != null) {
+        if ((target == null || (typeof document !== 'undefined' && target === document.body)) &&
+            this.defaultTarget != null) {
             target = this.defaultTarget;
         }
         const { partialMatchCandidates, pendingKeyupMatchCandidates, exactMatchCandidates: initialExactCandidates, } = this.findMatchCandidates(this.queuedKeystrokes, disabledBindings);
@@ -292,12 +340,13 @@ class KeymapManager {
         if ((0, helpers_1.isKeyup)(keystroke)) {
             exactMatchCandidates = exactMatchCandidates.concat(this.pendingKeyupMatcher.getMatches(keystroke));
         }
-        if (exactMatchCandidates.length > 0) {
+        if (exactMatchCandidates.length > 0 && target != null) {
             let currentTarget = target;
             let eventHandled = false;
             while (!eventHandled &&
                 currentTarget != null &&
-                (typeof document === 'undefined' || currentTarget !== document)) {
+                (typeof document === 'undefined' ||
+                    currentTarget !== document)) {
                 const exactMatches = this.findExactMatches(exactMatchCandidates, currentTarget);
                 for (const exactMatchCandidate of exactMatches) {
                     lastExactMatchCandidate = exactMatchCandidate;
@@ -410,11 +459,21 @@ class KeymapManager {
         const character = (0, helpers_1.characterForKeyboardEvent)(keydownEvent);
         if (!character || typeof document === 'undefined')
             return;
-        const textInputEvent = document.createEvent('TextEvent');
-        textInputEvent.initTextEvent('textInput', true, true, window, character);
-        const eventWithPath = keydownEvent;
-        const dispatchTarget = eventWithPath.path?.[0] ?? keydownEvent.target;
-        dispatchTarget?.dispatchEvent(textInputEvent);
+        try {
+            const textInputEvent = document.createEvent('TextEvent');
+            if (typeof textInputEvent.initTextEvent !== 'function')
+                return;
+            textInputEvent.initTextEvent('textInput', true, true, window, character);
+            const composed = typeof keydownEvent.composedPath === 'function'
+                ? keydownEvent.composedPath()
+                : undefined;
+            const eventWithPath = keydownEvent;
+            const dispatchTarget = composed?.[0] ?? eventWithPath.path?.[0] ?? keydownEvent.target;
+            dispatchTarget?.dispatchEvent(textInputEvent);
+        }
+        catch {
+            // TextEvent is deprecated and unsupported in some environments (e.g. jsdom).
+        }
     }
     getOtherPlatforms() {
         return OTHER_PLATFORMS;
@@ -458,10 +517,12 @@ class KeymapManager {
         let currentTarget = target;
         while (candidates.length > 0 &&
             currentTarget != null &&
-            (typeof document === 'undefined' || currentTarget !== document)) {
+            (typeof document === 'undefined' ||
+                currentTarget !== document)) {
             const element = currentTarget;
             candidates = candidates.filter((binding) => {
-                if (!ignoreKeystrokes.has(binding.keystrokes) && matchesSelector(element, binding.selector)) {
+                if (!ignoreKeystrokes.has(binding.keystrokes) &&
+                    matchesSelector(element, binding.selector)) {
                     partialMatches.push(binding);
                     return false;
                 }
@@ -519,7 +580,9 @@ class KeymapManager {
         });
         Object.setPrototypeOf(commandEvent, command_event_1.CommandEvent.prototype);
         commandEvent.originalEvent = keyboardEvent;
-        if (typeof document !== 'undefined' && document.contains(target)) {
+        if (typeof document !== 'undefined' &&
+            typeof document.contains === 'function' &&
+            document.contains(target)) {
             target.dispatchEvent(commandEvent);
         }
         else {
@@ -534,9 +597,11 @@ class KeymapManager {
     simulateBubblingOnDetachedTarget(target, commandEvent) {
         let currentTarget = target;
         Object.defineProperty(commandEvent, 'target', {
+            configurable: true,
             get: () => target,
         });
         Object.defineProperty(commandEvent, 'currentTarget', {
+            configurable: true,
             get: () => currentTarget,
         });
         while (currentTarget != null) {
@@ -548,7 +613,8 @@ class KeymapManager {
                 break;
             }
             currentTarget =
-                currentTarget.parentNode ?? (typeof window !== 'undefined' ? window : null);
+                currentTarget.parentNode ??
+                    (typeof window !== 'undefined' ? window : null);
         }
     }
 }

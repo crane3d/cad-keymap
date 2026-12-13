@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.KeyBinding = exports.MATCH_TYPES = void 0;
+require("./types");
 const helpers_1 = require("./helpers");
 exports.MATCH_TYPES = {
     EXACT: 'exact',

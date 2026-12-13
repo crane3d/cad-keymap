@@ -5,6 +5,7 @@ import { KeyBinding } from './key-binding';
 export declare class PartialKeyupMatcher {
     private readonly pendingMatches;
     addPendingMatch(keyBinding: KeyBinding): void;
+    clear(): void;
     /**
      * Returns matching bindings for a keyup stroke and advances internal state
      * for any remaining keyup strokes.

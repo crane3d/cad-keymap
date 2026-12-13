@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.MODIFIERS = exports.calculateSpecificity = void 0;
+exports.MODIFIERS = void 0;
+exports.calculateSpecificity = calculateSpecificity;
 exports.isLatinKeymap = isLatinKeymap;
 exports.isASCIICharacter = isASCIICharacter;
 exports.isLatinCharacter = isLatinCharacter;
@@ -18,11 +19,15 @@ exports.isKeyup = isKeyup;
 exports.keydownEvent = keydownEvent;
 exports.keyupEvent = keyupEvent;
 exports.getModifierKeys = getModifierKeys;
-const clear_cut_1 = require("clear-cut");
-Object.defineProperty(exports, "calculateSpecificity", { enumerable: true, get: function () { return clear_cut_1.calculateSpecificity; } });
+require("./types");
 const us_keymap_1 = require("./layouts/us-keymap");
 const slovak_cmd_keymap_1 = require("./layouts/slovak-cmd-keymap");
 const slovak_qwerty_cmd_keymap_1 = require("./layouts/slovak-qwerty-cmd-keymap");
+// Load clear-cut through a typed require so untyped module references do not leak into emitted .d.ts files.
+const clearCut = require('clear-cut');
+function calculateSpecificity(selector) {
+    return clearCut.calculateSpecificity(selector);
+}
 exports.MODIFIERS = new Set(['ctrl', 'alt', 'shift', 'cmd']);
 const ENDS_IN_MODIFIER_REGEX = /(ctrl|alt|shift|cmd)$/;
 const WHITESPACE_REGEX = /\s+/;
@@ -72,9 +77,12 @@ function ensureKeyboardLayoutInitialized() {
         return;
     const nav = navigator;
     if (typeof nav.keyboard?.getLayoutMap === 'function') {
-        nav.keyboard.getLayoutMap().then((map) => {
+        nav.keyboard
+            .getLayoutMap()
+            .then((map) => {
             keyboardLayoutMap = map;
-        }).catch(() => {
+        })
+            .catch(() => {
             // Ignore layout map failures in restricted or non-browser environments.
         });
     }
@@ -193,8 +201,10 @@ function parseKeystroke(keystroke) {
     }
     return keys;
 }
-function keystrokeForKeyboardEvent(event, _customKeystrokeResolvers) {
-    let { key, code, ctrlKey, altKey, shiftKey, metaKey } = event;
+function keystrokeForKeyboardEvent(event, customKeystrokeResolvers) {
+    let key = event.key ?? '';
+    const code = event.code ?? '';
+    let { ctrlKey, altKey, shiftKey, metaKey } = event;
     if (NUMPAD_KEY_NAMES_BY_KEYBOARD_EVENT_CODE[code] != null) {
         key = NUMPAD_KEY_NAMES_BY_KEYBOARD_EVENT_CODE[code];
     }
@@ -216,7 +226,7 @@ function keystrokeForKeyboardEvent(event, _customKeystrokeResolvers) {
         const platform = typeof process !== 'undefined' ? process.platform : '';
         const hasAltGraph = typeof event.getModifierState === 'function' && event.getModifierState('AltGraph');
         if (hasAltGraph || (platform === 'darwin' && altKey)) {
-            if (platform === 'darwin' && event.code) {
+            if (platform === 'darwin' && code) {
                 const nonAltModifiedKey = nonAltModifiedKeyForKeyboardEvent(event);
                 if (nonAltModifiedKey && (ctrlKey || metaKey || !isASCIICharacter(key))) {
                     key = nonAltModifiedKey;
@@ -225,7 +235,7 @@ function keystrokeForKeyboardEvent(event, _customKeystrokeResolvers) {
                     altKey = false;
                 }
             }
-            else if (platform === 'win32' && event.code) {
+            else if (platform === 'win32' && code) {
                 const nonAltModifiedKey = nonAltModifiedKeyForKeyboardEvent(event);
                 if (nonAltModifiedKey && (metaKey || !isASCIICharacter(key))) {
                     key = nonAltModifiedKey;
@@ -244,8 +254,8 @@ function keystrokeForKeyboardEvent(event, _customKeystrokeResolvers) {
             }
         }
     }
-    if (event.code && key.length === 1 && !isLatinCharacter(key)) {
-        const characters = usCharactersForKeyCode(event.code);
+    if (code && key.length === 1 && !isLatinCharacter(key)) {
+        const characters = usCharactersForKeyCode(code);
         if (characters) {
             if (event.shiftKey && characters.withShift != null) {
                 key = characters.withShift;
@@ -281,7 +291,23 @@ function keystrokeForKeyboardEvent(event, _customKeystrokeResolvers) {
     }
     if (event.type === 'keyup') {
         const normalized = normalizeKeystroke(`^${keystroke}`);
-        return normalized || `^${keystroke}`;
+        keystroke = normalized || `^${keystroke}`;
+    }
+    if (customKeystrokeResolvers && customKeystrokeResolvers.length > 0) {
+        for (const resolver of customKeystrokeResolvers) {
+            const customKeystroke = resolver({
+                keystroke,
+                event,
+                layoutName: '',
+                keymap: {},
+            });
+            if (customKeystroke) {
+                const normalized = normalizeKeystrokes(customKeystroke);
+                if (normalized) {
+                    keystroke = normalized;
+                }
+            }
+        }
     }
     return keystroke;
 }
@@ -293,7 +319,7 @@ function nonAltModifiedKeyForKeyboardEvent(event) {
     return undefined;
 }
 function characterForKeyboardEvent(event) {
-    if (event.key.length === 1 && !(event.ctrlKey || event.metaKey)) {
+    if (event.key != null && event.key.length === 1 && !(event.ctrlKey || event.metaKey)) {
         return event.key;
     }
     return undefined;
@@ -318,20 +344,40 @@ function getModifierKeys(keystroke) {
 }
 function buildKeyboardEvent(key, eventType, options = {}) {
     const { ctrl = false, shift = false, alt = false, cmd = false, target } = options;
-    const event = new KeyboardEvent(eventType, {
-        key,
-        ctrlKey: ctrl,
-        altKey: alt,
-        shiftKey: shift,
-        metaKey: cmd,
-        bubbles: true,
-        cancelable: true,
-    });
+    let event;
+    if (typeof KeyboardEvent !== 'undefined') {
+        event = new KeyboardEvent(eventType, {
+            key,
+            ctrlKey: ctrl,
+            altKey: alt,
+            shiftKey: shift,
+            metaKey: cmd,
+            bubbles: true,
+            cancelable: true,
+        });
+    }
+    else {
+        const fallback = new Event(eventType, {
+            bubbles: true,
+            cancelable: true,
+        });
+        fallback.key = key;
+        fallback.code = '';
+        fallback.ctrlKey = ctrl;
+        fallback.altKey = alt;
+        fallback.shiftKey = shift;
+        fallback.metaKey = cmd;
+        fallback.keyCode = options.keyCode ?? options.which ?? 0;
+        fallback.getModifierState = () => false;
+        event = fallback;
+    }
     if (target != null) {
         Object.defineProperty(event, 'target', {
+            configurable: true,
             get: () => target,
         });
         Object.defineProperty(event, 'path', {
+            configurable: true,
             get: () => [target],
         });
     }

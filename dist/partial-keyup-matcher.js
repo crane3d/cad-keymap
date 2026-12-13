@@ -10,6 +10,9 @@ class PartialKeyupMatcher {
         this.pendingMatches.add(keyBinding);
         keyBinding.nextKeyUpIndex = 0;
     }
+    clear() {
+        this.pendingMatches.clear();
+    }
     /**
      * Returns matching bindings for a keyup stroke and advances internal state
      * for any remaining keyup strokes.

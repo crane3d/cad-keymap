@@ -1,7 +1,8 @@
+import './types';
 import { Disposable } from 'event-kit';
 import { KeyBinding } from './key-binding';
 export interface KeymapManagerOptions {
-    defaultTarget?: HTMLElement;
+    defaultTarget?: HTMLElement | null;
     partialMatchTimeout?: number;
 }
 export interface HandleKeyboardEventOptions {
@@ -12,7 +13,7 @@ export declare class KeymapManager implements AtomKeymap.KeymapManager {
     static buildKeydownEvent(key: string, options?: AtomKeymap.Options.BuildKeyEvent): KeyboardEvent;
     static buildKeyupEvent(key: string, options?: AtomKeymap.Options.BuildKeyEvent): KeyboardEvent;
     partialMatchTimeout: number;
-    defaultTarget: HTMLElement;
+    defaultTarget: HTMLElement | null;
     private pendingPartialMatches;
     private pendingStateTimeoutHandle;
     private readonly pendingKeyupMatcher;
@@ -40,7 +41,7 @@ export declare class KeymapManager implements AtomKeymap.KeymapManager {
         keystrokes?: string;
         command?: string;
         target?: Element;
-        keyBindings?: KeyBinding[];
+        keyBindings?: AtomKeymap.KeyBinding[];
     }): KeyBinding[];
     loadKeymap(bindingsPath: string, options?: {
         checkIfDirectory?: boolean;
@@ -49,7 +50,7 @@ export declare class KeymapManager implements AtomKeymap.KeymapManager {
         priority?: number;
     }): void;
     watchKeymap(_filePath: string, _options?: {
-        priority: number;
+        priority?: number;
     }): void;
     reloadKeymap(filePath: string, options?: {
         priority?: number;

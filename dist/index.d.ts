@@ -3,7 +3,7 @@ import { KeymapManager as KeymapManagerClass } from './keymap-manager';
 import { KeyBinding } from './key-binding';
 import { CommandEvent } from './command-event';
 import { PartialKeyupMatcher } from './partial-keyup-matcher';
-import { normalizeKeystrokes, keystrokeForKeyboardEvent, characterForKeyboardEvent, isBareModifier, isModifierKeyup, isKeyup, keydownEvent, keyupEvent, getModifierKeys, isLatinKeymap, isASCIICharacter, isLatinCharacter, isUpperCaseCharacter, isLowerCaseCharacter, isNumericCharacter, usCharactersForKeyCode, slovakCmdCharactersForKeyCode } from './helpers';
+import { calculateSpecificity, normalizeKeystrokes, keystrokeForKeyboardEvent, characterForKeyboardEvent, isBareModifier, isModifierKeyup, isKeyup, keydownEvent, keyupEvent, getModifierKeys, isLatinKeymap, isASCIICharacter, isLatinCharacter, isUpperCaseCharacter, isLowerCaseCharacter, isNumericCharacter, usCharactersForKeyCode, slovakCmdCharactersForKeyCode } from './helpers';
 declare const KeymapManager: typeof KeymapManagerClass & {
     default: typeof KeymapManagerClass;
     KeymapManager: typeof KeymapManagerClass;
@@ -16,7 +16,7 @@ declare const KeymapManager: typeof KeymapManagerClass & {
     CommandEvent: typeof CommandEvent;
     PartialKeyupMatcher: typeof PartialKeyupMatcher;
     MODIFIERS: Set<string>;
-    calculateSpecificity: any;
+    calculateSpecificity: typeof calculateSpecificity;
     normalizeKeystrokes: typeof normalizeKeystrokes;
     keystrokeForKeyboardEvent: typeof keystrokeForKeyboardEvent;
     characterForKeyboardEvent: typeof characterForKeyboardEvent;
