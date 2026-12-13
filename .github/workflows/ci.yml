@@ -30,22 +30,12 @@ jobs:
           node-version: '22'
 
       - name: Install dependencies
-        run: npm install --ignore-scripts
+        run: npm install
 
-      - name: Smoke test module exports & TypeScript declarations
+      - name: Typecheck & Build
         run: |
-          node -e "
-            Object.defineProperty(globalThis, 'navigator', {
-              value: {
-                platform: process.platform === 'darwin' ? 'MacIntel' : process.platform,
-                keyboard: { getLayoutMap: () => Promise.resolve(new Map()) }
-              },
-              configurable: true
-            });
-            const KeymapManager = require('./lib/keymap-manager.js');
-            const km = new KeymapManager();
-            km.add('test', { 'body': { 'g': 'command:move' } });
-            if (km.getKeyBindings().length !== 1) throw new Error('Keybinding registration failed');
-            console.log('KeymapManager smoke test passed.');
-          "
-          npx -p typescript tsc --noEmit --strict ./lib/index.d.ts
+          npm run typecheck
+          npm run build
+
+      - name: Run tests
+        run: npm test
