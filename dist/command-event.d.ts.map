@@ -1,0 +1,1 @@
+{"version":3,"file":"command-event.d.ts","sourceRoot":"","sources":["../src/command-event.ts"],"names":[],"mappings":"AAAA;;;GAGG;AACH,qBAAa,YAAa,SAAQ,WAAW,CAAC,OAAO,CAAE,YAAW,UAAU,CAAC,MAAM,CAAC,YAAY;IAC5F,iBAAiB,UAAS;IAC1B,kBAAkB,UAAS;IAE3B,eAAe,IAAI,IAAI;IAKd,eAAe,IAAI,IAAI;IAKvB,wBAAwB,IAAI,IAAI;CAI5C;AAED,eAAe,YAAY,CAAC"}

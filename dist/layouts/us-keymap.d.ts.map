@@ -1,0 +1,1 @@
+{"version":3,"file":"us-keymap.d.ts","sourceRoot":"","sources":["../../src/layouts/us-keymap.ts"],"names":[],"mappings":"AAAA,MAAM,WAAW,aAAa;IAC1B,UAAU,EAAE,MAAM,GAAG,IAAI,CAAC;IAC1B,SAAS,EAAE,MAAM,GAAG,IAAI,CAAC;CAC5B;AAED,MAAM,MAAM,YAAY,GAAG,MAAM,CAAC,MAAM,EAAE,aAAa,CAAC,CAAC;AAEzD,eAAO,MAAM,SAAS,EAAE,YAmEvB,CAAC;AAEF,eAAe,SAAS,CAAC"}

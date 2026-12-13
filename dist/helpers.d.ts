@@ -1,0 +1,22 @@
+import { calculateSpecificity } from 'clear-cut';
+import { KeyCharacters } from './layouts/us-keymap';
+export { calculateSpecificity };
+export declare const MODIFIERS: Set<string>;
+export declare function isLatinKeymap(keymap?: Record<string, KeyCharacters> | null): boolean;
+export declare function isASCIICharacter(character?: string | null): boolean;
+export declare function isLatinCharacter(character?: string | null): boolean;
+export declare function isUpperCaseCharacter(character?: string | null): boolean;
+export declare function isLowerCaseCharacter(character?: string | null): boolean;
+export declare function isNumericCharacter(character?: string | null): boolean;
+export declare function usCharactersForKeyCode(code: string): KeyCharacters | undefined;
+export declare function slovakCmdCharactersForKeyCode(code: string, layout: string): KeyCharacters | undefined;
+export declare function normalizeKeystrokes(keystrokes: string): string | false;
+export declare function keystrokeForKeyboardEvent(event: KeyboardEvent, _customKeystrokeResolvers?: Array<(event: AtomKeymap.Events.AddedKeystrokeResolver) => string>): string;
+export declare function characterForKeyboardEvent(event: KeyboardEvent): string | undefined;
+export declare function isBareModifier(keystroke: string): boolean;
+export declare function isModifierKeyup(keystroke: string): boolean;
+export declare function isKeyup(keystroke: string): boolean;
+export declare function keydownEvent(key: string, options?: AtomKeymap.Options.BuildKeyEvent): KeyboardEvent;
+export declare function keyupEvent(key: string, options?: AtomKeymap.Options.BuildKeyEvent): KeyboardEvent;
+export declare function getModifierKeys(keystroke: string): string[];
+//# sourceMappingURL=helpers.d.ts.map
