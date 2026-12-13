@@ -1,6 +1,6 @@
-import * as fs from 'fs-plus';
+import './types';
+import * as fs from 'fs';
 import * as path from 'path';
-import { isSelectorValid as clearCutIsSelectorValid } from 'clear-cut';
 import { Emitter, Disposable } from 'event-kit';
 import { KeyBinding, MATCH_TYPES } from './key-binding';
 import { CommandEvent } from './command-event';
@@ -21,7 +21,7 @@ const OTHER_PLATFORMS = PLATFORMS.filter(
 );
 
 export interface KeymapManagerOptions {
-    defaultTarget?: HTMLElement;
+    defaultTarget?: HTMLElement | null;
     partialMatchTimeout?: number;
 }
 
@@ -36,11 +36,28 @@ interface MatchCandidates {
     exactMatchCandidates: KeyBinding[];
 }
 
-function isSelectorValid(selector: string): boolean {
-    if (typeof document === 'undefined' || typeof document.createElement !== 'function') {
-        return selector.trim().length > 0;
+function isDirectorySync(filePath: string): boolean {
+    try {
+        return fs.statSync(filePath).isDirectory();
+    } catch {
+        return false;
     }
-    return clearCutIsSelectorValid(selector);
+}
+
+function isFileSync(filePath: string): boolean {
+    try {
+        return fs.statSync(filePath).isFile();
+    } catch {
+        return false;
+    }
+}
+
+function listJsonFilesSync(directoryPath: string): string[] {
+    return fs
+        .readdirSync(directoryPath)
+        .filter((entry) => path.extname(entry) === '.json')
+        .map((entry) => path.join(directoryPath, entry))
+        .sort();
 }
 
 function matchesSelector(element: Element, selector: string): boolean {
@@ -53,17 +70,47 @@ function matchesSelector(element: Element, selector: string): boolean {
         : false;
 }
 
+function isSelectorValid(selector: string): boolean {
+    if (!selector || selector.trim().length === 0) {
+        return false;
+    }
+    if (typeof document === 'undefined' || typeof document.createElement !== 'function') {
+        return true;
+    }
+    const element = document.createElement('div');
+    const matchFn =
+        typeof element.matches === 'function'
+            ? element.matches
+            : (element as Element & { webkitMatchesSelector?: (s: string) => boolean })
+                  .webkitMatchesSelector;
+    if (typeof matchFn !== 'function') {
+        return true;
+    }
+    try {
+        matchFn.call(element, selector);
+        return true;
+    } catch {
+        return false;
+    }
+}
+
 export class KeymapManager implements AtomKeymap.KeymapManager {
-    static buildKeydownEvent(key: string, options?: AtomKeymap.Options.BuildKeyEvent): KeyboardEvent {
+    static buildKeydownEvent(
+        key: string,
+        options?: AtomKeymap.Options.BuildKeyEvent
+    ): KeyboardEvent {
         return keydownEvent(key, options);
     }
 
-    static buildKeyupEvent(key: string, options?: AtomKeymap.Options.BuildKeyEvent): KeyboardEvent {
+    static buildKeyupEvent(
+        key: string,
+        options?: AtomKeymap.Options.BuildKeyEvent
+    ): KeyboardEvent {
         return keyupEvent(key, options);
     }
 
     partialMatchTimeout = 1000;
-    defaultTarget!: HTMLElement;
+    defaultTarget: HTMLElement | null = null;
 
     private pendingPartialMatches: KeyBinding[] | null = null;
     private pendingStateTimeoutHandle: ReturnType<typeof setTimeout> | null = null;
@@ -90,6 +137,8 @@ export class KeymapManager implements AtomKeymap.KeymapManager {
     }
 
     clear(): void {
+        this.cancelPendingState();
+        this.pendingKeyupMatcher.clear();
         this.emitter = new Emitter();
         this.keyBindings = [];
         this.queuedKeyboardEvents = [];
@@ -98,6 +147,8 @@ export class KeymapManager implements AtomKeymap.KeymapManager {
     }
 
     destroy(): void {
+        this.cancelPendingState();
+        this.pendingKeyupMatcher.clear();
         for (const filePath of Object.keys(this.watchSubscriptions)) {
             this.watchSubscriptions[filePath].dispose();
         }
@@ -107,7 +158,9 @@ export class KeymapManager implements AtomKeymap.KeymapManager {
     // Event Subscription
     // -------------------------------------------------------------------------
 
-    onDidMatchBinding(callback: (event: AtomKeymap.Events.FullKeybindingMatch) => void): Disposable {
+    onDidMatchBinding(
+        callback: (event: AtomKeymap.Events.FullKeybindingMatch) => void
+    ): Disposable {
         return this.emitter.on('did-match-binding', callback);
     }
 
@@ -157,7 +210,7 @@ export class KeymapManager implements AtomKeymap.KeymapManager {
                 continue;
             }
 
-            if (typeof keyBindings !== 'object' || keyBindings === null) {
+            if (typeof keyBindings !== 'object' || keyBindings === null || Array.isArray(keyBindings)) {
                 console.warn(
                     `Encountered an invalid key binding when adding key bindings from '${source}' '${String(keyBindings)}'`
                 );
@@ -167,7 +220,9 @@ export class KeymapManager implements AtomKeymap.KeymapManager {
             for (const [keystrokes, rawCommand] of Object.entries(keyBindings)) {
                 const command = rawCommand != null ? String(rawCommand) : '';
                 if (command.length === 0) {
-                    console.warn(`Empty command for binding: \`${selector}\` \`${keystrokes}\` in ${source}`);
+                    console.warn(
+                        `Empty command for binding: \`${selector}\` \`${keystrokes}\` in ${source}`
+                    );
                     continue;
                 }
 
@@ -228,11 +283,11 @@ export class KeymapManager implements AtomKeymap.KeymapManager {
             keystrokes?: string;
             command?: string;
             target?: Element;
-            keyBindings?: KeyBinding[];
+            keyBindings?: AtomKeymap.KeyBinding[];
         } = {}
     ): KeyBinding[] {
         const { keystrokes, command, target, keyBindings } = params;
-        let bindings: KeyBinding[] = keyBindings ?? this.keyBindings;
+        let bindings = (keyBindings ?? this.keyBindings) as KeyBinding[];
 
         if (command != null) {
             bindings = bindings.filter((binding) => binding.command === command);
@@ -246,7 +301,10 @@ export class KeymapManager implements AtomKeymap.KeymapManager {
             bindings = [];
             let element: Element | null = target;
 
-            while (element != null && (typeof document === 'undefined' || element !== (document as unknown as Element))) {
+            while (
+                element != null &&
+                (typeof document === 'undefined' || element !== (document as unknown as Element))
+            ) {
                 const currentElement = element;
                 const matchingBindings = candidateBindings
                     .filter((binding) => matchesSelector(currentElement, binding.selector))
@@ -274,8 +332,8 @@ export class KeymapManager implements AtomKeymap.KeymapManager {
     ): void {
         const checkIfDirectory = options?.checkIfDirectory ?? true;
 
-        if (checkIfDirectory && fs.isDirectorySync(bindingsPath)) {
-            for (const filePath of fs.listSync(bindingsPath, ['.json'])) {
+        if (checkIfDirectory && isDirectorySync(bindingsPath)) {
+            for (const filePath of listJsonFilesSync(bindingsPath)) {
                 if (this.filePathMatchesPlatform(filePath)) {
                     this.loadKeymap(filePath, { checkIfDirectory: false });
                 }
@@ -291,12 +349,12 @@ export class KeymapManager implements AtomKeymap.KeymapManager {
         }
     }
 
-    watchKeymap(_filePath: string, _options?: { priority: number }): void {
+    watchKeymap(_filePath: string, _options?: { priority?: number }): void {
         // File watching is intentionally a no-op in CAD runtime environments.
     }
 
     reloadKeymap(filePath: string, options?: { priority?: number }): void {
-        if (fs.isFileSync(filePath)) {
+        if (isFileSync(filePath)) {
             const bindings = this.readKeymap(filePath, true);
             if (bindings !== undefined) {
                 this.removeBindingsFromSource(filePath);
@@ -347,7 +405,11 @@ export class KeymapManager implements AtomKeymap.KeymapManager {
         }
 
         const keystroke = this.keystrokeForKeyboardEvent(event);
-        if (event.type === 'keydown' && this.queuedKeystrokes.length > 0 && isBareModifier(keystroke)) {
+        if (
+            event.type === 'keydown' &&
+            this.queuedKeystrokes.length > 0 &&
+            isBareModifier(keystroke)
+        ) {
             event.preventDefault();
             return;
         }
@@ -356,8 +418,11 @@ export class KeymapManager implements AtomKeymap.KeymapManager {
         this.queuedKeyboardEvents.push(event);
 
         const keystrokes = this.queuedKeystrokes.join(' ');
-        let target = event.target as Element;
-        if (typeof document !== 'undefined' && event.target === document.body && this.defaultTarget != null) {
+        let target = event.target as Element | null;
+        if (
+            (target == null || (typeof document !== 'undefined' && target === document.body)) &&
+            this.defaultTarget != null
+        ) {
             target = this.defaultTarget;
         }
 
@@ -391,14 +456,15 @@ export class KeymapManager implements AtomKeymap.KeymapManager {
             );
         }
 
-        if (exactMatchCandidates.length > 0) {
+        if (exactMatchCandidates.length > 0 && target != null) {
             let currentTarget: Element | null = target;
             let eventHandled = false;
 
             while (
                 !eventHandled &&
                 currentTarget != null &&
-                (typeof document === 'undefined' || currentTarget !== (document as unknown as Element))
+                (typeof document === 'undefined' ||
+                    currentTarget !== (document as unknown as Element))
             ) {
                 const exactMatches = this.findExactMatches(exactMatchCandidates, currentTarget);
 
@@ -529,20 +595,29 @@ export class KeymapManager implements AtomKeymap.KeymapManager {
         const character = characterForKeyboardEvent(keydownEvent);
         if (!character || typeof document === 'undefined') return;
 
-        const textInputEvent = document.createEvent('TextEvent') as UIEvent & {
-            initTextEvent: (
-                typeArg: string,
-                canBubbleArg: boolean,
-                cancelableArg: boolean,
-                viewArg: Window | null,
-                dataArg: string
-            ) => void;
-        };
-        textInputEvent.initTextEvent('textInput', true, true, window, character);
+        try {
+            const textInputEvent = document.createEvent('TextEvent') as UIEvent & {
+                initTextEvent?: (
+                    typeArg: string,
+                    canBubbleArg: boolean,
+                    cancelableArg: boolean,
+                    viewArg: Window | null,
+                    dataArg: string
+                ) => void;
+            };
+            if (typeof textInputEvent.initTextEvent !== 'function') return;
+            textInputEvent.initTextEvent('textInput', true, true, window, character);
 
-        const eventWithPath = keydownEvent as KeyboardEvent & { path?: EventTarget[] };
-        const dispatchTarget = eventWithPath.path?.[0] ?? keydownEvent.target;
-        dispatchTarget?.dispatchEvent(textInputEvent);
+            const composed =
+                typeof keydownEvent.composedPath === 'function'
+                    ? keydownEvent.composedPath()
+                    : undefined;
+            const eventWithPath = keydownEvent as KeyboardEvent & { path?: EventTarget[] };
+            const dispatchTarget = composed?.[0] ?? eventWithPath.path?.[0] ?? keydownEvent.target;
+            dispatchTarget?.dispatchEvent(textInputEvent);
+        } catch {
+            // TextEvent is deprecated and unsupported in some environments (e.g. jsdom).
+        }
     }
 
     private getOtherPlatforms(): string[] {
@@ -581,7 +656,10 @@ export class KeymapManager implements AtomKeymap.KeymapManager {
         };
     }
 
-    private findPartialMatches(partialMatchCandidates: KeyBinding[], target: Element | null): KeyBinding[] {
+    private findPartialMatches(
+        partialMatchCandidates: KeyBinding[],
+        target: Element | null
+    ): KeyBinding[] {
         const partialMatches: KeyBinding[] = [];
         const ignoreKeystrokes = new Set<string>();
 
@@ -597,11 +675,15 @@ export class KeymapManager implements AtomKeymap.KeymapManager {
         while (
             candidates.length > 0 &&
             currentTarget != null &&
-            (typeof document === 'undefined' || currentTarget !== (document as unknown as Element))
+            (typeof document === 'undefined' ||
+                currentTarget !== (document as unknown as Element))
         ) {
             const element = currentTarget;
             candidates = candidates.filter((binding) => {
-                if (!ignoreKeystrokes.has(binding.keystrokes) && matchesSelector(element, binding.selector)) {
+                if (
+                    !ignoreKeystrokes.has(binding.keystrokes) &&
+                    matchesSelector(element, binding.selector)
+                ) {
                     partialMatches.push(binding);
                     return false;
                 }
@@ -675,12 +757,16 @@ export class KeymapManager implements AtomKeymap.KeymapManager {
         const commandEvent = new CustomEvent(command, {
             bubbles: true,
             cancelable: true,
-        }) as unknown as CommandEvent & { originalEvent: KeyboardEvent };
+        }) as unknown as CommandEvent;
 
         Object.setPrototypeOf(commandEvent, CommandEvent.prototype);
         commandEvent.originalEvent = keyboardEvent;
 
-        if (typeof document !== 'undefined' && document.contains(target)) {
+        if (
+            typeof document !== 'undefined' &&
+            typeof document.contains === 'function' &&
+            document.contains(target as Node)
+        ) {
             target.dispatchEvent(commandEvent);
         } else {
             this.simulateBubblingOnDetachedTarget(target, commandEvent);
@@ -697,9 +783,11 @@ export class KeymapManager implements AtomKeymap.KeymapManager {
         let currentTarget: EventTarget | null = target;
 
         Object.defineProperty(commandEvent, 'target', {
+            configurable: true,
             get: () => target,
         });
         Object.defineProperty(commandEvent, 'currentTarget', {
+            configurable: true,
             get: () => currentTarget,
         });
 
@@ -712,7 +800,8 @@ export class KeymapManager implements AtomKeymap.KeymapManager {
                 break;
             }
             currentTarget =
-                (currentTarget as Node).parentNode ?? (typeof window !== 'undefined' ? window : null);
+                (currentTarget as Node).parentNode ??
+                (typeof window !== 'undefined' ? window : null);
         }
     }
 }

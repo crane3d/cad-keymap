@@ -1,3 +1,4 @@
+import './types';
 import { calculateSpecificity, isKeyup } from './helpers';
 
 export const MATCH_TYPES = {
@@ -6,7 +7,7 @@ export const MATCH_TYPES = {
     PENDING_KEYUP: 'pendingKeyup',
 } as const;
 
-export type MatchType = typeof MATCH_TYPES[keyof typeof MATCH_TYPES] | false;
+export type MatchType = (typeof MATCH_TYPES)[keyof typeof MATCH_TYPES] | false;
 
 export class KeyBinding implements AtomKeymap.KeyBinding {
     static currentIndex = 1;
@@ -51,7 +52,7 @@ export class KeyBinding implements AtomKeymap.KeyBinding {
         return keystroke.split(' ')[0] === this.keystrokeArray[0];
     }
 
-    compare(other: KeyBinding): number {
+    compare(other: AtomKeymap.KeyBinding): number {
         if (other.priority !== this.priority) {
             return other.priority - this.priority;
         }

@@ -1,9 +1,16 @@
-import { calculateSpecificity } from 'clear-cut';
+import './types';
 import { US_KEYMAP, KeyCharacters } from './layouts/us-keymap';
 import { SLOVAK_CMD_KEYMAP } from './layouts/slovak-cmd-keymap';
 import { SLOVAK_QWERTY_CMD_KEYMAP } from './layouts/slovak-qwerty-cmd-keymap';
 
-export { calculateSpecificity };
+// Load clear-cut through a typed require so untyped module references do not leak into emitted .d.ts files.
+const clearCut = require('clear-cut') as {
+    calculateSpecificity(selector: string): number;
+};
+
+export function calculateSpecificity(selector: string): number {
+    return clearCut.calculateSpecificity(selector);
+}
 
 export const MODIFIERS = new Set(['ctrl', 'alt', 'shift', 'cmd']);
 
@@ -70,11 +77,14 @@ function ensureKeyboardLayoutInitialized(): void {
     if (typeof navigator === 'undefined') return;
     const nav = navigator as unknown as NavigatorWithKeyboard;
     if (typeof nav.keyboard?.getLayoutMap === 'function') {
-        nav.keyboard.getLayoutMap().then((map) => {
-            keyboardLayoutMap = map;
-        }).catch(() => {
-            // Ignore layout map failures in restricted or non-browser environments.
-        });
+        nav.keyboard
+            .getLayoutMap()
+            .then((map) => {
+                keyboardLayoutMap = map;
+            })
+            .catch(() => {
+                // Ignore layout map failures in restricted or non-browser environments.
+            });
     }
 }
 
@@ -83,7 +93,7 @@ ensureKeyboardLayoutInitialized();
 
 const LATIN_KEYMAP_CACHE = new WeakMap<object, boolean>();
 
-export function isLatinKeymap(keymap?: Record<string, KeyCharacters> | null): boolean {
+export function isLatinKeymap(keymap?: Record<string, KeyCharacters | undefined> | null): boolean {
     if (keymap == null) return true;
 
     const cached = LATIN_KEYMAP_CACHE.get(keymap);
@@ -125,7 +135,10 @@ export function usCharactersForKeyCode(code: string): KeyCharacters | undefined 
     return US_KEYMAP[code];
 }
 
-export function slovakCmdCharactersForKeyCode(code: string, layout: string): KeyCharacters | undefined {
+export function slovakCmdCharactersForKeyCode(
+    code: string,
+    layout: string
+): KeyCharacters | undefined {
     return layout === 'com.apple.keylayout.Slovak'
         ? SLOVAK_CMD_KEYMAP[code]
         : SLOVAK_QWERTY_CMD_KEYMAP[code];
@@ -209,9 +222,11 @@ function parseKeystroke(keystroke: string): string[] | false {
 
 export function keystrokeForKeyboardEvent(
     event: KeyboardEvent,
-    _customKeystrokeResolvers?: Array<(event: AtomKeymap.Events.AddedKeystrokeResolver) => string>
+    customKeystrokeResolvers?: Array<(event: AtomKeymap.Events.AddedKeystrokeResolver) => string>
 ): string {
-    let { key, code, ctrlKey, altKey, shiftKey, metaKey } = event;
+    let key = event.key ?? '';
+    const code = event.code ?? '';
+    let { ctrlKey, altKey, shiftKey, metaKey } = event;
 
     if (NUMPAD_KEY_NAMES_BY_KEYBOARD_EVENT_CODE[code] != null) {
         key = NUMPAD_KEY_NAMES_BY_KEYBOARD_EVENT_CODE[code];
@@ -232,17 +247,18 @@ export function keystrokeForKeyboardEvent(
     } else {
         key = key.toLowerCase();
         const platform = typeof process !== 'undefined' ? process.platform : '';
-        const hasAltGraph = typeof event.getModifierState === 'function' && event.getModifierState('AltGraph');
+        const hasAltGraph =
+            typeof event.getModifierState === 'function' && event.getModifierState('AltGraph');
 
         if (hasAltGraph || (platform === 'darwin' && altKey)) {
-            if (platform === 'darwin' && event.code) {
+            if (platform === 'darwin' && code) {
                 const nonAltModifiedKey = nonAltModifiedKeyForKeyboardEvent(event);
                 if (nonAltModifiedKey && (ctrlKey || metaKey || !isASCIICharacter(key))) {
                     key = nonAltModifiedKey;
                 } else if (nonAltModifiedKey && key !== nonAltModifiedKey) {
                     altKey = false;
                 }
-            } else if (platform === 'win32' && event.code) {
+            } else if (platform === 'win32' && code) {
                 const nonAltModifiedKey = nonAltModifiedKeyForKeyboardEvent(event);
                 if (nonAltModifiedKey && (metaKey || !isASCIICharacter(key))) {
                     key = nonAltModifiedKey;
@@ -260,8 +276,8 @@ export function keystrokeForKeyboardEvent(
         }
     }
 
-    if (event.code && key.length === 1 && !isLatinCharacter(key)) {
-        const characters = usCharactersForKeyCode(event.code);
+    if (code && key.length === 1 && !isLatinCharacter(key)) {
+        const characters = usCharactersForKeyCode(code);
         if (characters) {
             if (event.shiftKey && characters.withShift != null) {
                 key = characters.withShift;
@@ -294,7 +310,24 @@ export function keystrokeForKeyboardEvent(
 
     if (event.type === 'keyup') {
         const normalized = normalizeKeystroke(`^${keystroke}`);
-        return normalized || `^${keystroke}`;
+        keystroke = normalized || `^${keystroke}`;
+    }
+
+    if (customKeystrokeResolvers && customKeystrokeResolvers.length > 0) {
+        for (const resolver of customKeystrokeResolvers) {
+            const customKeystroke = resolver({
+                keystroke,
+                event,
+                layoutName: '',
+                keymap: {},
+            });
+            if (customKeystroke) {
+                const normalized = normalizeKeystrokes(customKeystroke);
+                if (normalized) {
+                    keystroke = normalized;
+                }
+            }
+        }
     }
 
     return keystroke;
@@ -309,7 +342,7 @@ function nonAltModifiedKeyForKeyboardEvent(event: KeyboardEvent): string | undef
 }
 
 export function characterForKeyboardEvent(event: KeyboardEvent): string | undefined {
-    if (event.key.length === 1 && !(event.ctrlKey || event.metaKey)) {
+    if (event.key != null && event.key.length === 1 && !(event.ctrlKey || event.metaKey)) {
         return event.key;
     }
     return undefined;
@@ -346,21 +379,40 @@ function buildKeyboardEvent(
 ): KeyboardEvent {
     const { ctrl = false, shift = false, alt = false, cmd = false, target } = options;
 
-    const event = new KeyboardEvent(eventType, {
-        key,
-        ctrlKey: ctrl,
-        altKey: alt,
-        shiftKey: shift,
-        metaKey: cmd,
-        bubbles: true,
-        cancelable: true,
-    });
+    let event: KeyboardEvent;
+    if (typeof KeyboardEvent !== 'undefined') {
+        event = new KeyboardEvent(eventType, {
+            key,
+            ctrlKey: ctrl,
+            altKey: alt,
+            shiftKey: shift,
+            metaKey: cmd,
+            bubbles: true,
+            cancelable: true,
+        });
+    } else {
+        const fallback = new Event(eventType, {
+            bubbles: true,
+            cancelable: true,
+        }) as unknown as Record<string, unknown>;
+        fallback.key = key;
+        fallback.code = '';
+        fallback.ctrlKey = ctrl;
+        fallback.altKey = alt;
+        fallback.shiftKey = shift;
+        fallback.metaKey = cmd;
+        fallback.keyCode = options.keyCode ?? options.which ?? 0;
+        fallback.getModifierState = () => false;
+        event = fallback as unknown as KeyboardEvent;
+    }
 
     if (target != null) {
         Object.defineProperty(event, 'target', {
+            configurable: true,
             get: () => target,
         });
         Object.defineProperty(event, 'path', {
+            configurable: true,
             get: () => [target],
         });
     }

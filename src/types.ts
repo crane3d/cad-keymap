@@ -9,6 +9,7 @@ declare global {
             interface CommandEvent extends CustomEvent {
                 keyBindingAborted: boolean;
                 propagationStopped: boolean;
+                originalEvent?: KeyboardEvent;
 
                 abortKeyBinding(): void;
                 stopPropagation(): void;
@@ -17,24 +18,27 @@ declare global {
 
             interface FullKeybindingMatch {
                 keystrokes: string;
+                eventType?: string;
                 binding: KeyBinding;
                 keyboardEventTarget: Element;
             }
 
             interface PartialKeybindingMatch {
                 keystrokes: string;
+                eventType?: string;
                 partiallyMatchedBindings: KeyBinding[];
                 keyboardEventTarget: Element;
             }
 
             interface FailedKeybindingMatch {
                 keystrokes: string;
+                eventType?: string;
                 keyboardEventTarget: Element;
             }
 
             interface FailedKeymapFileRead {
                 message: string;
-                stack: string;
+                stack?: string;
             }
 
             interface KeymapLoaded {
@@ -56,6 +60,8 @@ declare global {
                 shift?: boolean;
                 cmd?: boolean;
                 which?: number;
+                keyCode?: number;
+                location?: number;
                 target?: Element;
             }
         }
@@ -69,13 +75,15 @@ declare global {
             keystrokeCount: number;
             selector: string;
             specificity: number;
+            priority: number;
+            index: number;
 
             matches(keystroke: string): boolean;
             compare(other: KeyBinding): number;
         }
 
         interface KeymapManager {
-            defaultTarget: HTMLElement;
+            defaultTarget: HTMLElement | null;
             partialMatchTimeout: number;
 
             clear(): void;
@@ -91,14 +99,18 @@ declare global {
             build(
                 source: string,
                 bindings: Record<string, Record<string, string>>,
-                priority?: number
+                priority?: number,
+                throwOnInvalidSelector?: boolean
             ): KeyBinding[];
 
             add(
                 source: string,
                 bindings: Record<string, Record<string, string>>,
-                priority?: number
+                priority?: number,
+                throwOnInvalidSelector?: boolean
             ): Disposable;
+
+            removeBindingsFromSource(source: string): void;
 
             getKeyBindings(): KeyBinding[];
 
@@ -106,16 +118,30 @@ declare global {
                 keystrokes?: string;
                 command?: string;
                 target?: Element;
+                keyBindings?: KeyBinding[];
             }): KeyBinding[];
 
             loadKeymap(
                 bindingsPath: string,
-                options?: { watch?: boolean; priority?: number }
+                options?: {
+                    checkIfDirectory?: boolean;
+                    suppressErrors?: boolean;
+                    watch?: boolean;
+                    priority?: number;
+                }
             ): void;
 
-            watchKeymap(filePath: string, options?: { priority: number }): void;
+            watchKeymap(filePath: string, options?: { priority?: number }): void;
+            reloadKeymap(filePath: string, options?: { priority?: number }): void;
+            readKeymap(
+                filePath: string,
+                suppressErrors?: boolean
+            ): Record<string, Record<string, string>> | undefined;
 
-            handleKeyboardEvent(event: KeyboardEvent): void;
+            handleKeyboardEvent(
+                event: KeyboardEvent,
+                options?: { replay?: boolean; disabledBindings?: KeyBinding[] | null }
+            ): void;
             keystrokeForKeyboardEvent(event: KeyboardEvent): string;
             addKeystrokeResolver(resolver: (event: Events.AddedKeystrokeResolver) => string): Disposable;
             getPartialMatchTimeout(): number;
@@ -125,7 +151,7 @@ declare global {
         interface KeymapManagerStatic {
             buildKeydownEvent(key: string, options?: Options.BuildKeyEvent): KeyboardEvent;
             buildKeyupEvent(key: string, options?: Options.BuildKeyEvent): KeyboardEvent;
-            new(options?: { defaultTarget?: HTMLElement }): KeymapManager;
+            new(options?: { defaultTarget?: HTMLElement | null; partialMatchTimeout?: number }): KeymapManager;
         }
     }
 }
