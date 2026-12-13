@@ -1,11 +1,9 @@
 import './types';
-import { KeymapManager } from './keymap-manager';
-
-export { KeymapManager };
-export { KeyBinding, MATCH_TYPES } from './key-binding';
-export { CommandEvent } from './command-event';
-export { PartialKeyupMatcher } from './partial-keyup-matcher';
-export {
+import { KeymapManager as KeymapManagerClass } from './keymap-manager';
+import { KeyBinding, MATCH_TYPES } from './key-binding';
+import { CommandEvent } from './command-event';
+import { PartialKeyupMatcher } from './partial-keyup-matcher';
+import {
     MODIFIERS,
     calculateSpecificity,
     normalizeKeystrokes,
@@ -27,4 +25,32 @@ export {
     slovakCmdCharactersForKeyCode,
 } from './helpers';
 
-export default KeymapManager;
+const KeymapManager = Object.assign(KeymapManagerClass, {
+    default: KeymapManagerClass,
+    KeymapManager: KeymapManagerClass,
+    KeyBinding,
+    MATCH_TYPES,
+    CommandEvent,
+    PartialKeyupMatcher,
+    MODIFIERS,
+    calculateSpecificity,
+    normalizeKeystrokes,
+    keystrokeForKeyboardEvent,
+    characterForKeyboardEvent,
+    isBareModifier,
+    isModifierKeyup,
+    isKeyup,
+    keydownEvent,
+    keyupEvent,
+    getModifierKeys,
+    isLatinKeymap,
+    isASCIICharacter,
+    isLatinCharacter,
+    isUpperCaseCharacter,
+    isLowerCaseCharacter,
+    isNumericCharacter,
+    usCharactersForKeyCode,
+    slovakCmdCharactersForKeyCode,
+});
+
+export = KeymapManager;
