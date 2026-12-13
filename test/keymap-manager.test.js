@@ -55,6 +55,7 @@ test('normalizeKeystrokes normalizes modifiers, uppercase, keyup, and rejects in
     assert.equal(normalizeKeystrokes('ctrl-x ctrl-s'), 'ctrl-x ctrl-s');
     assert.equal(normalizeKeystrokes('ctrl-'), false);
     assert.equal(normalizeKeystrokes('a-ctrl'), false);
+    assert.equal(normalizeKeystrokes('custom-key'), false);
 });
 
 test('CommandEvent prototype defaults work when upgraded via Object.setPrototypeOf', () => {
@@ -109,7 +110,7 @@ test('KeymapManager dispatches DOM commands, CAD mouse/wheel strokes, abortKeyBi
             'g': 'command:move-viewport',
             'mouse1': 'orbit:rotate',
             'wheel+up': 'orbit:zoom-in',
-            'custom-key': 'command:custom',
+            'customkey': 'command:custom',
         },
     });
 
@@ -137,7 +138,7 @@ test('KeymapManager dispatches DOM commands, CAD mouse/wheel strokes, abortKeyBi
 
     // Custom keystroke resolver
     const resolverDisposable = km.addKeystrokeResolver(({ keystroke }) => {
-        if (keystroke === 'f13') return 'custom-key';
+        if (keystroke === 'f13') return 'customkey';
         return '';
     });
     km.handleKeyboardEvent(KeymapManager.buildKeydownEvent('F13', { target: viewport }));
