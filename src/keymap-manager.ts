@@ -1,6 +1,6 @@
 import * as fs from 'fs-plus';
 import * as path from 'path';
-import { isSelectorValid } from 'clear-cut';
+import { isSelectorValid as clearCutIsSelectorValid } from 'clear-cut';
 import { Emitter, Disposable } from 'event-kit';
 import { KeyBinding, MATCH_TYPES } from './key-binding';
 import { CommandEvent } from './command-event';
@@ -34,6 +34,13 @@ interface MatchCandidates {
     partialMatchCandidates: KeyBinding[];
     pendingKeyupMatchCandidates: KeyBinding[];
     exactMatchCandidates: KeyBinding[];
+}
+
+function isSelectorValid(selector: string): boolean {
+    if (typeof document === 'undefined' || typeof document.createElement !== 'function') {
+        return selector.trim().length > 0;
+    }
+    return clearCutIsSelectorValid(selector);
 }
 
 function matchesSelector(element: Element, selector: string): boolean {
