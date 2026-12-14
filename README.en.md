@@ -4,13 +4,13 @@
 
 **@crane3d/cad-keymap** is a context-aware keybinding engine tailored for 3D CAD modeling and desktop applications, supporting keyboard shortcuts, mouse buttons, wheel events, and key-release (`keyup`) mappings.
 
-Extracted from [`atom-keymap-plasticity`](https://www.npmjs.com/package/atom-keymap-plasticity) (originally forked from GitHub's [`atom/atom-keymap`](https://github.com/atom/atom-keymap)) and maintained by **Crane3D** to power [Crane3D](https://github.com/crane3d/plasticity) and related CAD tools.
+Rewritten in strict **TypeScript** from [`atom-keymap-plasticity`](https://www.npmjs.com/package/atom-keymap-plasticity) (originally forked from GitHub's [`atom/atom-keymap`](https://github.com/atom/atom-keymap)) and maintained by **Crane3D** to power [Crane3D](https://github.com/crane3d/plasticity) and related CAD tools.
 
 ## Features
 
 - **CSS Selector-Scoped Bindings**: Match keystrokes against active DOM focus and ancestor selectors (e.g., `body:not([gizmo])`, `plasticity-viewport`, `[command='extrude']`) for state-driven command dispatch.
 - **CAD Mouse & Wheel Keystrokes**: First-class support for `mouse0`, `mouse1`, `mouse2`, `wheel+up`, `wheel+down`, and key-release (`^tab`) bindings, making it effortless to switch between Blender, Maya, Moi3D, and 3ds Max orbit control presets.
-- **Zero Native C++ Dependencies**: Pure JavaScript implementation bundled with complete TypeScript declarations (`lib/index.d.ts`), compatible with Node.js 22+ and modern Electron runtimes.
+- **Strict TypeScript & Zero Native Dependencies**: Authored in `src/` with prebuilt `dist/index.js` and `dist/index.d.ts` declarations (preserving global `AtomKeymap` namespace compatibility and CJS/ESM interop). Drops legacy dependencies (`keyboard-layout`, `fs-plus`) for clean compatibility with Node.js 22+, Jest, and modern Electron runtimes.
 
 ## Installation
 
@@ -50,6 +50,15 @@ keymaps.add("default", {
 document.addEventListener("keydown", (event) => {
   keymaps.handleKeyboardEvent(event);
 });
+```
+
+## Development
+
+```bash
+npm install
+npm run typecheck
+npm run build
+npm test
 ```
 
 ## License & Attribution
