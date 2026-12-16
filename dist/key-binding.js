@@ -2,7 +2,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.KeyBinding = exports.MATCH_TYPES = void 0;
 require("./types");
-const helpers_1 = require("./helpers");
+const helpers_js_1 = require("./helpers.js");
 exports.MATCH_TYPES = {
     EXACT: 'exact',
     PARTIAL: 'partial',
@@ -30,7 +30,7 @@ class KeyBinding {
         this.keystrokeArray = this.keystrokes.split(' ');
         this.keystrokeCount = this.keystrokeArray.length;
         this.selector = selector.replace(/!important/g, '');
-        this.specificity = (0, helpers_1.calculateSpecificity)(selector);
+        this.specificity = (0, helpers_js_1.calculateSpecificity)(selector);
         this.index = KeyBinding.currentIndex++;
     }
     matches(keystroke) {
@@ -54,7 +54,7 @@ class KeyBinding {
             return this.cachedKeyups;
         }
         for (let i = 0; i < this.keystrokeArray.length; i++) {
-            if ((0, helpers_1.isKeyup)(this.keystrokeArray[i])) {
+            if ((0, helpers_js_1.isKeyup)(this.keystrokeArray[i])) {
                 this.cachedKeyups = this.keystrokeArray.slice(i);
                 return this.cachedKeyups;
             }
@@ -68,7 +68,7 @@ class KeyBinding {
             while (userKeystrokeIndex < userKeystrokes.length - 1) {
                 userKeystrokeIndex += 1;
                 const userKeystroke = userKeystrokes[userKeystrokeIndex];
-                const isKeydownEvent = !(0, helpers_1.isKeyup)(userKeystroke);
+                const isKeydownEvent = !(0, helpers_js_1.isKeyup)(userKeystroke);
                 if (isKeydownEvent) {
                     userKeystrokesHasKeydownEvent = true;
                 }
@@ -98,7 +98,7 @@ class KeyBinding {
                     }
                 }
             }
-            if (isPartialMatch && !(0, helpers_1.isKeyup)(bindingKeystroke)) {
+            if (isPartialMatch && !(0, helpers_js_1.isKeyup)(bindingKeystroke)) {
                 bindingRemainderContainsOnlyKeyups = false;
             }
         }

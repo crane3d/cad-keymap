@@ -1,5 +1,5 @@
 import './types';
-import { KeyCharacters } from './layouts/us-keymap';
+import { KeyCharacters } from './layouts/us-keymap.js';
 export declare function calculateSpecificity(selector: string): number;
 export declare const MODIFIERS: Set<string>;
 export declare function isLatinKeymap(keymap?: Record<string, KeyCharacters | undefined> | null): boolean;

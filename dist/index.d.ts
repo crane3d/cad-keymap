@@ -1,9 +1,9 @@
 import './types';
-import { KeymapManager as KeymapManagerClass } from './keymap-manager';
-import { KeyBinding } from './key-binding';
-import { CommandEvent } from './command-event';
-import { PartialKeyupMatcher } from './partial-keyup-matcher';
-import { calculateSpecificity, normalizeKeystrokes, keystrokeForKeyboardEvent, characterForKeyboardEvent, isBareModifier, isModifierKeyup, isKeyup, keydownEvent, keyupEvent, getModifierKeys, isLatinKeymap, isASCIICharacter, isLatinCharacter, isUpperCaseCharacter, isLowerCaseCharacter, isNumericCharacter, usCharactersForKeyCode, slovakCmdCharactersForKeyCode } from './helpers';
+import { KeymapManager as KeymapManagerClass } from './keymap-manager.js';
+import { KeyBinding } from './key-binding.js';
+import { CommandEvent } from './command-event.js';
+import { PartialKeyupMatcher } from './partial-keyup-matcher.js';
+import { calculateSpecificity, normalizeKeystrokes, keystrokeForKeyboardEvent, characterForKeyboardEvent, isBareModifier, isModifierKeyup, isKeyup, keydownEvent, keyupEvent, getModifierKeys, isLatinKeymap, isASCIICharacter, isLatinCharacter, isUpperCaseCharacter, isLowerCaseCharacter, isNumericCharacter, usCharactersForKeyCode, slovakCmdCharactersForKeyCode } from './helpers.js';
 declare const KeymapManager: typeof KeymapManagerClass & {
     default: typeof KeymapManagerClass;
     KeymapManager: typeof KeymapManagerClass;

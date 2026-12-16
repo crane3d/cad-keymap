@@ -1,5 +1,5 @@
 import './types';
-import { calculateSpecificity, isKeyup } from './helpers';
+import { calculateSpecificity, isKeyup } from './helpers.js';
 
 export const MATCH_TYPES = {
     EXACT: 'exact',

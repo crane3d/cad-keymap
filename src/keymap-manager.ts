@@ -2,8 +2,8 @@ import './types';
 import * as fs from 'fs';
 import * as path from 'path';
 import { Emitter, Disposable } from 'event-kit';
-import { KeyBinding, MATCH_TYPES } from './key-binding';
-import { CommandEvent } from './command-event';
+import { KeyBinding, MATCH_TYPES } from './key-binding.js';
+import { CommandEvent } from './command-event.js';
 import {
     normalizeKeystrokes,
     keystrokeForKeyboardEvent,
@@ -12,8 +12,8 @@ import {
     keyupEvent,
     characterForKeyboardEvent,
     isKeyup,
-} from './helpers';
-import { PartialKeyupMatcher } from './partial-keyup-matcher';
+} from './helpers.js';
+import { PartialKeyupMatcher } from './partial-keyup-matcher.js';
 
 const PLATFORMS = ['darwin', 'freebsd', 'linux', 'sunos', 'win32'];
 const OTHER_PLATFORMS = PLATFORMS.filter(

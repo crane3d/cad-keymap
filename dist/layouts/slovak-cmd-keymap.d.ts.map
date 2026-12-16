@@ -1,1 +1,1 @@
-{"version":3,"file":"slovak-cmd-keymap.d.ts","sourceRoot":"","sources":["../../src/layouts/slovak-cmd-keymap.ts"],"names":[],"mappings":"AAAA,OAAO,EAAE,YAAY,EAAE,MAAM,aAAa,CAAC;AAE3C,eAAO,MAAM,iBAAiB,EAAE,YAmE/B,CAAC;AAEF,eAAe,iBAAiB,CAAC"}
+{"version":3,"file":"slovak-cmd-keymap.d.ts","sourceRoot":"","sources":["../../src/layouts/slovak-cmd-keymap.ts"],"names":[],"mappings":"AAAA,OAAO,EAAE,YAAY,EAAE,MAAM,gBAAgB,CAAC;AAE9C,eAAO,MAAM,iBAAiB,EAAE,YAmE/B,CAAC;AAEF,eAAe,iBAAiB,CAAC"}

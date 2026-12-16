@@ -38,10 +38,10 @@ require("./types");
 const fs = __importStar(require("fs"));
 const path = __importStar(require("path"));
 const event_kit_1 = require("event-kit");
-const key_binding_1 = require("./key-binding");
-const command_event_1 = require("./command-event");
-const helpers_1 = require("./helpers");
-const partial_keyup_matcher_1 = require("./partial-keyup-matcher");
+const key_binding_js_1 = require("./key-binding.js");
+const command_event_js_1 = require("./command-event.js");
+const helpers_js_1 = require("./helpers.js");
+const partial_keyup_matcher_js_1 = require("./partial-keyup-matcher.js");
 const PLATFORMS = ['darwin', 'freebsd', 'linux', 'sunos', 'win32'];
 const OTHER_PLATFORMS = PLATFORMS.filter((platform) => typeof process === 'undefined' || platform !== process.platform);
 function isDirectorySync(filePath) {
@@ -101,16 +101,16 @@ function isSelectorValid(selector) {
 }
 class KeymapManager {
     static buildKeydownEvent(key, options) {
-        return (0, helpers_1.keydownEvent)(key, options);
+        return (0, helpers_js_1.keydownEvent)(key, options);
     }
     static buildKeyupEvent(key, options) {
-        return (0, helpers_1.keyupEvent)(key, options);
+        return (0, helpers_js_1.keyupEvent)(key, options);
     }
     partialMatchTimeout = 1000;
     defaultTarget = null;
     pendingPartialMatches = null;
     pendingStateTimeoutHandle = null;
-    pendingKeyupMatcher = new partial_keyup_matcher_1.PartialKeyupMatcher();
+    pendingKeyupMatcher = new partial_keyup_matcher_js_1.PartialKeyupMatcher();
     watchSubscriptions = {};
     customKeystrokeResolvers = [];
     emitter = new event_kit_1.Emitter();
@@ -184,9 +184,9 @@ class KeymapManager {
                     console.warn(`Empty command for binding: \`${selector}\` \`${keystrokes}\` in ${source}`);
                     continue;
                 }
-                const normalizedKeystrokes = (0, helpers_1.normalizeKeystrokes)(keystrokes);
+                const normalizedKeystrokes = (0, helpers_js_1.normalizeKeystrokes)(keystrokes);
                 if (normalizedKeystrokes) {
-                    bindings.push(new key_binding_1.KeyBinding(source, command, normalizedKeystrokes, selector, priority));
+                    bindings.push(new key_binding_js_1.KeyBinding(source, command, normalizedKeystrokes, selector, priority));
                 }
                 else {
                     console.warn(`Invalid keystroke sequence for binding: \`${keystrokes}: ${command}\` in ${source}`);
@@ -310,7 +310,7 @@ class KeymapManager {
         const keystroke = this.keystrokeForKeyboardEvent(event);
         if (event.type === 'keydown' &&
             this.queuedKeystrokes.length > 0 &&
-            (0, helpers_1.isBareModifier)(keystroke)) {
+            (0, helpers_js_1.isBareModifier)(keystroke)) {
             event.preventDefault();
             return;
         }
@@ -337,7 +337,7 @@ class KeymapManager {
         }
         const hasPartialMatches = partialMatches.length > 0;
         let shouldUsePartialMatches = hasPartialMatches;
-        if ((0, helpers_1.isKeyup)(keystroke)) {
+        if ((0, helpers_js_1.isKeyup)(keystroke)) {
             exactMatchCandidates = exactMatchCandidates.concat(this.pendingKeyupMatcher.getMatches(keystroke));
         }
         if (exactMatchCandidates.length > 0 && target != null) {
@@ -417,7 +417,7 @@ class KeymapManager {
         if (hasPartialMatches && shouldUsePartialMatches) {
             let enableTimeout = this.pendingStateTimeoutHandle != null ||
                 lastExactMatchCandidate != null ||
-                (0, helpers_1.characterForKeyboardEvent)(this.queuedKeyboardEvents[0]) != null;
+                (0, helpers_js_1.characterForKeyboardEvent)(this.queuedKeyboardEvents[0]) != null;
             if (replay) {
                 enableTimeout = false;
             }
@@ -433,7 +433,7 @@ class KeymapManager {
         }
     }
     keystrokeForKeyboardEvent(event) {
-        return (0, helpers_1.keystrokeForKeyboardEvent)(event, this.customKeystrokeResolvers);
+        return (0, helpers_js_1.keystrokeForKeyboardEvent)(event, this.customKeystrokeResolvers);
     }
     addKeystrokeResolver(resolver) {
         this.customKeystrokeResolvers.push(resolver);
@@ -456,7 +456,7 @@ class KeymapManager {
     // Private Helpers
     // -------------------------------------------------------------------------
     simulateTextInput(keydownEvent) {
-        const character = (0, helpers_1.characterForKeyboardEvent)(keydownEvent);
+        const character = (0, helpers_js_1.characterForKeyboardEvent)(keydownEvent);
         if (!character || typeof document === 'undefined')
             return;
         try {
@@ -488,13 +488,13 @@ class KeymapManager {
                 continue;
             }
             const doesMatch = binding.matchesKeystrokes(keystrokeArray);
-            if (doesMatch === key_binding_1.MATCH_TYPES.EXACT) {
+            if (doesMatch === key_binding_js_1.MATCH_TYPES.EXACT) {
                 exactMatchCandidates.push(binding);
             }
-            else if (doesMatch === key_binding_1.MATCH_TYPES.PARTIAL) {
+            else if (doesMatch === key_binding_js_1.MATCH_TYPES.PARTIAL) {
                 partialMatchCandidates.push(binding);
             }
-            else if (doesMatch === key_binding_1.MATCH_TYPES.PENDING_KEYUP) {
+            else if (doesMatch === key_binding_js_1.MATCH_TYPES.PENDING_KEYUP) {
                 partialMatchCandidates.push(binding);
                 pendingKeyupMatchCandidates.push(binding);
             }
@@ -578,7 +578,7 @@ class KeymapManager {
             bubbles: true,
             cancelable: true,
         });
-        Object.setPrototypeOf(commandEvent, command_event_1.CommandEvent.prototype);
+        Object.setPrototypeOf(commandEvent, command_event_js_1.CommandEvent.prototype);
         commandEvent.originalEvent = keyboardEvent;
         if (typeof document !== 'undefined' &&
             typeof document.contains === 'function' &&

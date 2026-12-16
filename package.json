@@ -41,7 +41,10 @@
   },
   "devDependencies": {
     "@types/event-kit": "^2.4.0",
-    "@types/node": "^22.0.0",
-    "typescript": "^5.9.3"
+    "@types/node": "^26.6.12",
+    "typescript": "^6.0.3"
+  },
+  "engines": {
+    "node": ">=26.15.0"
   }
 }

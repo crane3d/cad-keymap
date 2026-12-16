@@ -10,7 +10,7 @@ Rewritten in strict **TypeScript** from [`atom-keymap-plasticity`](https://www.n
 
 - **CSS Selector-Scoped Bindings**: Match keystrokes against active DOM focus and ancestor selectors (e.g., `body:not([gizmo])`, `plasticity-viewport`, `[command='extrude']`) for state-driven command dispatch.
 - **CAD Mouse & Wheel Keystrokes**: First-class support for `mouse0`, `mouse1`, `mouse2`, `wheel+up`, `wheel+down`, and key-release (`^tab`) bindings, making it effortless to switch between Blender, Maya, Moi3D, and 3ds Max orbit control presets.
-- **Strict TypeScript & Zero Native Dependencies**: Authored in `src/` with prebuilt `dist/index.js` and `dist/index.d.ts` declarations (preserving global `AtomKeymap` namespace compatibility and CJS/ESM interop). Drops legacy dependencies (`keyboard-layout`, `fs-plus`) for clean compatibility with Node.js 22+, Jest, and modern Electron runtimes.
+- **Strict TypeScript & Zero Native Dependencies**: Authored in `src/` with prebuilt `dist/index.js` and `dist/index.d.ts` declarations (preserving global `AtomKeymap` namespace compatibility and CJS/ESM interop). Drops legacy dependencies (`keyboard-layout`, `fs-plus`) for clean compatibility with Node.js 26+, Jest, and modern Electron runtimes.
 
 ## Installation
 

@@ -1,4 +1,4 @@
-import { KeyBinding } from './key-binding';
+import { KeyBinding } from './key-binding.js';
 
 /**
  * Tracks multi-keystroke bindings waiting on key-release (`^...`) sequences.

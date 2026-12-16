@@ -1,8 +1,8 @@
 import './types';
-import { KeymapManager as KeymapManagerClass } from './keymap-manager';
-import { KeyBinding, MATCH_TYPES } from './key-binding';
-import { CommandEvent } from './command-event';
-import { PartialKeyupMatcher } from './partial-keyup-matcher';
+import { KeymapManager as KeymapManagerClass } from './keymap-manager.js';
+import { KeyBinding, MATCH_TYPES } from './key-binding.js';
+import { CommandEvent } from './command-event.js';
+import { PartialKeyupMatcher } from './partial-keyup-matcher.js';
 import {
     MODIFIERS,
     calculateSpecificity,
@@ -23,7 +23,7 @@ import {
     isNumericCharacter,
     usCharactersForKeyCode,
     slovakCmdCharactersForKeyCode,
-} from './helpers';
+} from './helpers.js';
 
 const KeymapManager = Object.assign(KeymapManagerClass, {
     default: KeymapManagerClass,

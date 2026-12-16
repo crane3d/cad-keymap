@@ -1,6 +1,6 @@
 import './types';
 import { Disposable } from 'event-kit';
-import { KeyBinding } from './key-binding';
+import { KeyBinding } from './key-binding.js';
 export interface KeymapManagerOptions {
     defaultTarget?: HTMLElement | null;
     partialMatchTimeout?: number;

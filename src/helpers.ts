@@ -1,7 +1,7 @@
 import './types';
-import { US_KEYMAP, KeyCharacters } from './layouts/us-keymap';
-import { SLOVAK_CMD_KEYMAP } from './layouts/slovak-cmd-keymap';
-import { SLOVAK_QWERTY_CMD_KEYMAP } from './layouts/slovak-qwerty-cmd-keymap';
+import { US_KEYMAP, KeyCharacters } from './layouts/us-keymap.js';
+import { SLOVAK_CMD_KEYMAP } from './layouts/slovak-cmd-keymap.js';
+import { SLOVAK_QWERTY_CMD_KEYMAP } from './layouts/slovak-qwerty-cmd-keymap.js';
 
 // Load clear-cut through a typed require so untyped module references do not leak into emitted .d.ts files.
 const clearCut = require('clear-cut') as {

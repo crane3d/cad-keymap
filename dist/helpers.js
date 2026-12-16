@@ -20,9 +20,9 @@ exports.keydownEvent = keydownEvent;
 exports.keyupEvent = keyupEvent;
 exports.getModifierKeys = getModifierKeys;
 require("./types");
-const us_keymap_1 = require("./layouts/us-keymap");
-const slovak_cmd_keymap_1 = require("./layouts/slovak-cmd-keymap");
-const slovak_qwerty_cmd_keymap_1 = require("./layouts/slovak-qwerty-cmd-keymap");
+const us_keymap_js_1 = require("./layouts/us-keymap.js");
+const slovak_cmd_keymap_js_1 = require("./layouts/slovak-cmd-keymap.js");
+const slovak_qwerty_cmd_keymap_js_1 = require("./layouts/slovak-qwerty-cmd-keymap.js");
 // Load clear-cut through a typed require so untyped module references do not leak into emitted .d.ts files.
 const clearCut = require('clear-cut');
 function calculateSpecificity(selector) {
@@ -122,12 +122,12 @@ function isNumericCharacter(character) {
     return code >= 48 && code <= 57;
 }
 function usCharactersForKeyCode(code) {
-    return us_keymap_1.US_KEYMAP[code];
+    return us_keymap_js_1.US_KEYMAP[code];
 }
 function slovakCmdCharactersForKeyCode(code, layout) {
     return layout === 'com.apple.keylayout.Slovak'
-        ? slovak_cmd_keymap_1.SLOVAK_CMD_KEYMAP[code]
-        : slovak_qwerty_cmd_keymap_1.SLOVAK_QWERTY_CMD_KEYMAP[code];
+        ? slovak_cmd_keymap_js_1.SLOVAK_CMD_KEYMAP[code]
+        : slovak_qwerty_cmd_keymap_js_1.SLOVAK_QWERTY_CMD_KEYMAP[code];
 }
 function normalizeKeystrokes(keystrokes) {
     const normalizedKeystrokes = [];

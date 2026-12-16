@@ -1,4 +1,4 @@
-import { KeyLayoutMap } from './us-keymap';
+import { KeyLayoutMap } from './us-keymap.js';
 
 export const SLOVAK_CMD_KEYMAP: KeyLayoutMap = {
     KeyA: { unmodified: 'a', withShift: 'A' },
